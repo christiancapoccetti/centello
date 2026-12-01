@@ -4,8 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Centello.App.ViewModels;
 
 public sealed class SettingsViewModel(IServiceScopeFactory scopeFactory, DraftConsent draftConsent, AiAccess aiAccess,
-    RecapNoticeAutomation recapNotices, IRecapNoticeSettings recapNoticeSettings, IRecapNoticeBoard recapNoticeBoard,
-    INotificationPermission notificationPermission, FeedbackForm feedbackForm) : ObservableObject
+    RecapNotificationPreference recapPreference, IRecapNoticeSettings recapNoticeSettings, IRecapNoticeBoard recapNoticeBoard,
+    FeedbackForm feedbackForm) : ObservableObject
 {
     private string _recurringSummary = "";
     private bool _draftsEnabled;
@@ -39,10 +39,7 @@ public sealed class SettingsViewModel(IServiceScopeFactory scopeFactory, DraftCo
     /// so the detail can send the person to the system settings and the notice starts by itself once they allow it.</summary>
     public async Task SetRecapNotice(bool on)
     {
-        if (on && !recapNoticeBoard.CanPost)
-            await notificationPermission.Request();
-
-        await recapNotices.Choose(on ? RecapNoticeState.On : RecapNoticeState.Off);
+        await recapPreference.SetEnabled(on);
         RefreshRecapNotice();
     }
 

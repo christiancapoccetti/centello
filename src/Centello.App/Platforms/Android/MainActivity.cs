@@ -13,11 +13,16 @@ namespace Centello.App;
 [Activity(Name = "crc64d73031b65ce57f40.MainActivity", Theme = "@style/Maui.SplashTheme", MainLauncher = true, LaunchMode = LaunchMode.SingleTop, ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
 public partial class MainActivity : MauiAppCompatActivity
 {
+    private ForegroundRecapHost? _foregroundRecap;
+
     private static Microsoft.Maui.Controls.Application? App => Microsoft.Maui.Controls.Application.Current;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
+        if (IPlatformApplication.Current is { } platform)
+            _foregroundRecap = ActivatorUtilities.CreateInstance<ForegroundRecapHost>(platform.Services, this);
+
         if (savedInstanceState is null)
             Receive(Intent);
 
@@ -41,8 +46,30 @@ public partial class MainActivity : MauiAppCompatActivity
         Receive(intent);
     }
 
+    protected override void OnPostResume()
+    {
+        base.OnPostResume();
+        _foregroundRecap?.Resume();
+    }
+
+    protected override void OnPause()
+    {
+        _foregroundRecap?.Pause();
+        base.OnPause();
+    }
+
+    public override void OnWindowFocusChanged(bool hasFocus)
+    {
+        base.OnWindowFocusChanged(hasFocus);
+        if (hasFocus)
+            _foregroundRecap?.TryPresent();
+    }
+
+    internal void OnShellReady() => _foregroundRecap?.TryPresent();
+
     protected override void OnDestroy()
     {
+        _foregroundRecap?.Dispose();
         _saveLocation?.TrySetResult(null);
         if (App is { } app)
         {
@@ -92,6 +119,7 @@ public partial class MainActivity : MauiAppCompatActivity
 
     protected override void OnStop()
     {
+        _foregroundRecap?.Stop();
         CancelRecording();
         base.OnStop();
     }

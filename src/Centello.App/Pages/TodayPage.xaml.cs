@@ -22,6 +22,8 @@ public partial class TodayPage : ContentPage
     private Dictation? _speech;
     private Window? _window;
 
+    internal bool HasCaptureOverlay => AccessSheet.IsVisible || !_viewModel.Capture.IsIdle || _speech is not null || _preflight is not null;
+
     public TodayPage(TodayViewModel viewModel, ExpenseDraftService drafts, AiAccess aiAccess, DraftConsent draftConsent, PhotoPicker photos,
         ISnackbar snackbar, Func<Dictation> createDictation)
     {

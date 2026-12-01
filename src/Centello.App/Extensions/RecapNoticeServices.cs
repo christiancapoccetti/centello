@@ -9,6 +9,8 @@ public static class RecapNoticeServices
     {
         services.AddSingleton<IRecapNoticeSettings, PreferencesRecapNoticeSettings>();
         services.AddSingleton<RecapNoticeAutomation>();
+        services.AddSingleton<IForegroundRecapSettings, PreferencesForegroundRecapSettings>();
+        services.AddSingleton<RecapNotificationPreference>();
 #if ANDROID
         services.AddSingleton<IRecapNoticeBoard, AndroidRecapNoticeBoard>();
 #else

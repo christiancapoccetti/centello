@@ -31,9 +31,26 @@ public partial class App : Microsoft.Maui.Controls.Application
     protected override Window CreateWindow(IActivationState? activationState)
     {
         var window = new Window();
-        window.Page = _databaseStartup.IsReady ? _appShellFactory() : StartupPage(window);
+        window.Page = _databaseStartup.IsReady ? CreateShell() : StartupPage(window);
         window.Activated += OnWindowActivated;
         return window;
+    }
+
+    private AppShell CreateShell()
+    {
+        var shell = _appShellFactory();
+        shell.Loaded += OnLoaded;
+        return shell;
+
+        void OnLoaded(object? sender, EventArgs e)
+        {
+            shell.Loaded -= OnLoaded;
+            Dispatcher.Dispatch(() =>
+            {
+                if (Platform.CurrentActivity is MainActivity activity)
+                    activity.OnShellReady();
+            });
+        }
     }
 
     private ContentPage StartupPage(Window window)
@@ -92,7 +109,7 @@ public partial class App : Microsoft.Maui.Controls.Application
                 return;
             }
 
-            window.Page = _appShellFactory();
+            window.Page = CreateShell();
             OnWindowActivated(window, EventArgs.Empty);
         }
     }
