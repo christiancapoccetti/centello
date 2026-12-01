@@ -492,6 +492,9 @@ The full-screen story of a closed month or year ("Il tuo novembre", "Il tuo 2026
 - **System bars:** the status and navigation bars follow the surface of the card on screen (`IStoryBars`, `SystemBars`) and return to the app's own when the story closes.
 - **Content:** each card says one thing and appears only when the period has enough to say it; thresholds live in `RecapRules`.
 
+### Foreground recap sheets
+On the first app opening on the first of a month, an eligible previous-month recap appears in a native Android bottom sheet. It previews the period title, total, category-share strip and expense count; `Apri il riepilogo` opens the story and `Chiudi` dismisses it. If that preview was shown, the notification invitation appears at a later app opening and only once while the notification choice is undecided. The invitation previews the notification and offers `Attiva notifiche` or `Non ora`. Enabling requests Android notification permission when needed; the Settings toggle can later turn notifications off or on, and when permission is blocked an `Apri impostazioni Android` action appears. The sheet uses the app's current light or dark theme, a 28dp top corner radius, and 48dp action targets.
+
 ### Comparison chip
 26dp raised chip for the month overview widgets: an arrow glyph (east, north-east or south-east) and a SemiBold label. When spending is lower than last month it takes the positive container and on-positive text.
 
