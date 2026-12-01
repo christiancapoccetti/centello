@@ -463,6 +463,8 @@ A full-width 14dp line under the home total: one flat segment per category, as w
 ### Over-budget mark
 In the home key, an over-budget category gets the filled Error glyph at 14sp in alert before its name, and the name turns alert in SemiBold. In the Categorie list the row gets the same glyph (16sp, alert) before its name, and its accessibility description adds "oltre il budget". On a category's page the budget sentence takes the home wording ("Hai superato il budget di 28,50 € su 150") in SemiBold alert after a 20sp Error glyph. The mark is the glyph plus the colour, not a word.
 
+The category detail total, chart, and expense list follow the selected tag filter for the period. A filtered total shows **Totale ·** followed by the chip label. The budget sentence appears only for **Tutti**.
+
 ### Category budgets on Today
 
 **Per categoria** sits below the spending chart and **Vedi ultime spese**. Budgeted active categories come first, including those with zero spending. Unbudgeted active categories appear when they have spending. Within each group, rows are ordered by spending, highest first. Each row opens the category for the selected period.
