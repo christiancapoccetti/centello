@@ -6,8 +6,7 @@ namespace Centello.Application;
 /// when the chip is tapped.</summary>
 public sealed record TagChip(TagFilter Filter, string Label, bool IsSelected);
 
-/// <summary>Everything the page of one category shows for one period, ready to bind. Strings are Italian. The summary
-/// (total, budget, bars) covers the whole category; only <see cref="Groups"/> follows the selected tag.</summary>
+/// <summary>Everything the page of one category shows for one period, ready to bind. Strings are Italian.</summary>
 public sealed record CategoryDetail(
     Guid CategoryId,
     string Name,
@@ -16,13 +15,17 @@ public sealed record CategoryDetail(
     Period Period,
     HomeNavigation Navigation,
     string Total,                       // "128,50" (the page draws "€")
-    BudgetSummary? Budget,              // null when the category has no budget
+    BudgetSummary? Budget,
     bool IsOverBudget,
     IReadOnlyList<SpendBar> Bars,       // days of the month, or 12 months
     IReadOnlyList<TagChip> Tags,        // "Tutti", the tags with spending, "Senza tag" when there is untagged spending
     IReadOnlyList<HistoryGroup> Groups,
     string EmptyText)
 {
+    public string SelectedTagLabel => Tags.FirstOrDefault(chip => chip.IsSelected && chip.Filter != TagFilter.All)?.Label ?? "";
+    public string TotalCaption => SelectedTagLabel is { Length: > 0 } label ? $"Totale · {label}" : "";
+    public bool HasTagFilter => SelectedTagLabel.HasValue();
+    public bool HasTagChips => HasTagFilter || Tags.Any(chip => chip.Filter is TagFilter.SingleTag);
     public bool HasBudget => Budget is not null;
     public bool HasGroups => Groups.Count > 0;
     public bool HasNoGroups => Groups.Count == 0;
@@ -60,16 +63,18 @@ public sealed class CategoryDetailService(ICategoryRepository categories, ITagRe
     private static CategoryDetail Build(Category category, Period period, DateOnly today, TagFilter selected,
         IReadOnlyList<Tag> tags, IReadOnlyList<Expense> categoryExpenses)
     {
-        var spent = categoryExpenses.Sum(expense => expense.Amount.Cents);
-        var budget = PeriodBudget.Of(period, category.MonthlyBudget);
-        var listed = categoryExpenses.Where(expense => selected.Matches(expense.TagId)).ToList();
-        var buckets = SpendBuckets.Of(period, today, categoryExpenses);
+        var matchingExpenses = categoryExpenses
+            .Where(expense => selected.Matches(expense.TagId))
+            .ToList();
+        var spent = matchingExpenses.Sum(expense => expense.Amount.Cents);
+        var budget = selected == TagFilter.All ? PeriodBudget.Of(period, category.MonthlyBudget) : null;
+        var buckets = SpendBuckets.Of(period, today, matchingExpenses);
         return new CategoryDetail(category.CategoryId, category.Name, CategoryIcons.Resolve(category.Icon).Key,
             CategoryPalette.Resolve(category.Color).Key, period, HomeNavigation.For(period, today),
             ItalianFormat.Amount(spent), Summarize(spent, budget), spent > budget,
             buckets.Bars(buckets.Scale()), Chips(selected, tags, categoryExpenses),
             // The page is the category: a row that named it again would say nothing.
-            HistoryGroups.Build(period, today, listed, [category], tags, acrossCategories: false),
+            HistoryGroups.Build(period, today, matchingExpenses, [category], tags, acrossCategories: false),
             HistoryGroups.EmptyText(period, category.Name, selected, tags));
     }
 

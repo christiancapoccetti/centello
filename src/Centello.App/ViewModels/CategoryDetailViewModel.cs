@@ -22,7 +22,6 @@ public sealed class CategoryDetailViewModel(IServiceScopeFactory scopeFactory) :
                 return;
 
             OnPropertyChanged(nameof(IsWithinBudget));
-            OnPropertyChanged(nameof(HasTagChips));
             OnPropertyChanged(nameof(IsEmpty));
             OnPropertyChanged(nameof(BarsDescription));
         }
@@ -30,12 +29,19 @@ public sealed class CategoryDetailViewModel(IServiceScopeFactory scopeFactory) :
     public IReadOnlyList<ExpenseGroup> Groups { get => _groups; private set => SetProperty(ref _groups, value); }
     /// <summary>True while there is a budget and the spending is inside it: the line then says what is left.</summary>
     public bool IsWithinBudget => Detail is { HasBudget: true, IsOverBudget: false };
-    /// <summary>"Tutti" and "Senza tag" alone filter nothing: the row of chips shows once a tag has spending.</summary>
-    public bool HasTagChips => Detail?.Tags.Any(chip => chip.Filter is TagFilter.SingleTag) == true;
     public bool IsEmpty => Detail is { HasNoGroups: true };
-    public string BarsDescription => Detail is null
-        ? ""
-        : $"Spesa {(Detail.Period.Kind == PeriodKind.Month ? "giornaliera" : "mensile")} di {Detail.Name} {ItalianFormat.InPeriod(Detail.Period)}";
+    public string BarsDescription
+    {
+        get
+        {
+            if (Detail is not { } detail)
+                return "";
+
+            var frequency = detail.Period.Kind == PeriodKind.Month ? "giornaliera" : "mensile";
+            var scope = detail.HasTagFilter ? $"{detail.Name} · {detail.SelectedTagLabel}" : detail.Name;
+            return $"Spesa {frequency} di {scope} {ItalianFormat.InPeriod(detail.Period)}";
+        }
+    }
     public string ErrorMessage { get => _errorMessage; private set => SetProperty(ref _errorMessage, value); }
 
     public void Initialize(Guid categoryId, Period period)
