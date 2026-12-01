@@ -265,30 +265,78 @@ public sealed class CategoryDetailService_should_expected_behavior
         Assert.Equal([("Tutti", false), ("Senza tag", true)], untaggedDetail.Tags.Select(chip => (chip.Label, chip.IsSelected)));
     }
 
-    [Fact]
-    public async Task Should_list_only_the_selected_tag_but_keep_the_summary_whole()
+    [Theory]
+    [InlineData(false, 30, 2, 18)]
+    [InlineData(true, 12, 8, 10)]
+    public async Task Should_apply_the_selected_tag_to_the_total_bars_and_movements(
+        bool yearly, int barCount, int earlierBucket, int latestBucket)
     {
-        var category = NewCategory("Ristoranti", budgetCents: 15_000);
+        var category = NewCategory("Ristoranti", budgetCents: 500);
         var pizza = new Tag(Guid.NewGuid(), category.CategoryId, "Pizza");
+        var earlier = yearly ? new DateOnly(2026, 9, 3) : new DateOnly(2026, 11, 3);
         var expenses = new[]
         {
             Spend(category, 1_000, Today, tagId: pizza.TagId, note: "Margherita"),
             Spend(category, 2_000, Today, note: "Cena"),
-            Spend(category, 4_000, new DateOnly(2026, 11, 3))
+            Spend(category, 4_000, earlier, note: "Pranzo")
         };
+        var period = yearly ? Period.Year(2026) : Period.Month(2026, 11);
 
-        var all = await Detail(category, Period.Month(2026, 11), TagFilter.All, [pizza], expenses);
-        var tagged = await Detail(category, Period.Month(2026, 11), TagFilter.Tag(pizza.TagId), [pizza], expenses);
-        var untagged = await Detail(category, Period.Month(2026, 11), TagFilter.Untagged, [pizza], expenses);
+        var all = await Detail(category, period, TagFilter.All, [pizza], expenses);
+        var tagged = await Detail(category, period, TagFilter.Tag(pizza.TagId), [pizza], expenses);
+        var untagged = await Detail(category, period, TagFilter.Untagged, [pizza], expenses);
 
-        Assert.Equal(["Oggi", "mar 3 nov"], all.Groups.Select(group => group.Label));
-        Assert.Equal(["Margherita"], tagged.Groups.Single().Rows.Select(row => row.Title));
-        Assert.Equal(["Oggi", "mar 3 nov"], untagged.Groups.Select(group => group.Label));
-        Assert.Equal("Cena", untagged.Groups[0].Rows.Single().Title);
-        Assert.Equal(["70,00", "70,00", "70,00"], new[] { all.Total, tagged.Total, untagged.Total });
-        Assert.Equal(all.Budget, tagged.Budget);
-        Assert.Equal(all.Bars, tagged.Bars);
-        Assert.Equal(all.Tags.Select(chip => chip.Label), tagged.Tags.Select(chip => chip.Label));
+        Assert.Equal("70,00", all.Total);
+        Assert.Equal("", all.TotalCaption);
+        Assert.True(all.IsOverBudget);
+        Assert.NotNull(all.Budget);
+        Assert.Equal(barCount, all.Bars.Count);
+        Assert.Equal(new SpendBar(0.75, SpendBarKind.Current), all.Bars[latestBucket]);
+        Assert.Equal([3, 1, 2], new[] { all, tagged, untagged }.Select(detail => detail.Groups.Sum(group => group.Rows.Count)));
+
+        Assert.Equal("10,00", tagged.Total);
+        Assert.Equal("Totale · Pizza", tagged.TotalCaption);
+        Assert.Null(tagged.Budget);
+        Assert.False(tagged.IsOverBudget);
+        Assert.Equal(barCount, tagged.Bars.Count);
+        Assert.Equal(new SpendBar(0, SpendBarKind.Past), tagged.Bars[earlierBucket]);
+        Assert.Equal(new SpendBar(1, SpendBarKind.Current), tagged.Bars[latestBucket]);
+        Assert.Equal("Margherita", tagged.Groups.Single().Rows.Single().Title);
+
+        Assert.Equal("60,00", untagged.Total);
+        Assert.Equal("Totale · Senza tag", untagged.TotalCaption);
+        Assert.Null(untagged.Budget);
+        Assert.False(untagged.IsOverBudget);
+        Assert.Equal(barCount, untagged.Bars.Count);
+        Assert.Equal(new SpendBar(1, SpendBarKind.Past), untagged.Bars[earlierBucket]);
+        Assert.Equal(new SpendBar(0.5, SpendBarKind.Current), untagged.Bars[latestBucket]);
+        Assert.Equal(["Cena", "Pranzo"], untagged.Groups.SelectMany(group => group.Rows).Select(row => row.Title));
+        Assert.All(new[] { all, tagged, untagged }, detail =>
+            Assert.Equal(["Tutti", "Pizza", "Senza tag"], detail.Tags.Select(chip => chip.Label)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Should_keep_untagged_filter_reachable_in_a_period_without_matches(bool yearly)
+    {
+        var category = NewCategory("Ristoranti", budgetCents: 15_000);
+        var pizza = new Tag(Guid.NewGuid(), category.CategoryId, "Pizza");
+        pizza.Archive();
+        var period = yearly ? Period.Year(2026) : Period.Month(2026, 11);
+        var expenses = new[] { Spend(category, 1_000, Today, tagId: pizza.TagId) };
+
+        var untagged = await Detail(category, period, TagFilter.Untagged, [pizza], expenses);
+        var all = await Detail(category, period, TagFilter.All, [pizza], expenses);
+
+        Assert.Equal("0,00", untagged.Total);
+        Assert.Equal("Totale · Senza tag", untagged.TotalCaption);
+        Assert.True(untagged.HasTagChips);
+        Assert.Null(untagged.Budget);
+        Assert.All(untagged.Bars, bar => Assert.Equal(0, bar.Fraction));
+        Assert.True(untagged.HasNoGroups);
+        Assert.Equal([("Tutti", false), ("Senza tag", true)], untagged.Tags.Select(chip => (chip.Label, chip.IsSelected)));
+        Assert.False(all.HasTagChips);
     }
 
     [Fact]

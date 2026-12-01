@@ -49,7 +49,7 @@
                 <VerticalStackLayout x:Name="MovementHeader">
                     <VerticalStackLayout x:Name="Summary">
                         <c:InlineError Margin="24,8,24,0" Text="{Binding ErrorMessage}" />
-                        <Grid Margin="24,12,24,0" ColumnDefinitions="36,*" ColumnSpacing="14">
+                        <Grid Margin="24,12,24,0" RowDefinitions="Auto,Auto" ColumnDefinitions="36,*" ColumnSpacing="14">
                             <c:CategoryTile IconKey="{Binding Detail.IconKey}" ColorKey="{Binding Detail.ColorKey}" Size="36" VerticalOptions="Center" AutomationProperties.IsInAccessibleTree="False" />
                             <!-- Android keeps the font ascent above a 48sp line and the descent below it. The negative
                                  margins take that room back. -->
@@ -62,6 +62,7 @@
                                     </FormattedString>
                                 </Label.FormattedText>
                             </Label>
+                            <Label Grid.Row="1" Grid.Column="1" Margin="0,6,0,0" Style="{StaticResource Caption}" TextColor="{t:Theme Mute}" Text="{Binding Detail.TotalCaption}" IsVisible="{Binding Detail.HasTagFilter, FallbackValue=False}" />
                         </Grid>
                         <Label Style="{StaticResource BodyLarge}" Margin="24,8,24,0" IsVisible="{Binding IsWithinBudget}">
                             <Label.FormattedText>
@@ -86,7 +87,7 @@
                         </Grid>
                         <c:CategoryBarsView Margin="24,24,24,0" HeightRequest="56" Bars="{Binding Detail.Bars}" ColorKey="{Binding Detail.ColorKey}" SemanticProperties.Description="{Binding BarsDescription}" />
                     </VerticalStackLayout>
-                    <ScrollView Margin="0,12,0,0" Orientation="Horizontal" HorizontalScrollBarVisibility="Never" IsVisible="{Binding HasTagChips}">
+                    <ScrollView Margin="0,12,0,0" Orientation="Horizontal" HorizontalScrollBarVisibility="Never" IsVisible="{Binding Detail.HasTagChips, FallbackValue=False}">
                         <HorizontalStackLayout Padding="24,0" Spacing="8" BindableLayout.ItemsSource="{Binding Detail.Tags}">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate>
