@@ -43,7 +43,7 @@ internal static class SystemBars
         Apply(activity, isDark);
     }
 
-    private static void Apply(Android.Views.Window? window, bool isDark) =>
+    internal static void Apply(Android.Views.Window? window, bool isDark) =>
         Apply(window, RecapSurface.Ground, RecapSurface.Ground, isDark);
 
     private static void Apply(Android.Views.Window? window, RecapSurface top, RecapSurface bottom, bool isDark)

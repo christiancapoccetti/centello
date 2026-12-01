@@ -15,27 +15,32 @@ public sealed class AppEntryRouter(IConfirmation confirmation, InsightsViewModel
 
     public bool HasWaiting => _inbox.HasWaiting;
 
-    public void Receive(AppEntry.Screen entry) => _inbox.Receive(entry);
+    public event EventHandler? EntryReceived;
 
-    public void Receive(ExpenseDraft draft) => _inbox.Receive(draft);
+    public void Receive(AppEntry.Screen entry)
+    {
+        _inbox.Receive(entry);
+        EntryReceived?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void Receive(ExpenseDraft draft)
+    {
+        _inbox.Receive(draft);
+        EntryReceived?.Invoke(this, EventArgs.Empty);
+    }
 
     public async Task OpenWaiting()
     {
         if (Shell.Current is not { } shell || _inbox.Take() is not { } waiting)
             return;
 
-        var (route, rebuildsToday) = RouteOf(waiting.Entry);
         if (waiting.Entry is AppEntry.Screen.Recap recap)
         {
-            // A recap already on the Insight stack would only re-apply its query and keep the old story in front, so
-            // pop to the tab root first. Insight then moves to the period, so every exit of the story is a local pop
-            // and Back lands on that period.
-            if (StackOf<InsightsPage>(shell).OfType<RecapPage>().Any())
-                await shell.GoToAsync($"//{nameof(InsightsPage)}");
-
-            await insights.Show(recap.Period);
+            await OpenRecap(shell, recap.Period);
+            return;
         }
 
+        var (route, rebuildsToday) = RouteOf(waiting.Entry);
         if (rebuildsToday && StackOf<TodayPage>(shell).OfType<IHoldsUnsavedInput>().Any(page => page.HasUnsavedInput)
             && !await confirmation.AskToDiscard())
             return;
@@ -49,6 +54,20 @@ public sealed class AppEntryRouter(IConfirmation confirmation, InsightsViewModel
             await ExpenseEditorPage.OpenDraft(draft, fromOutside: true);
         else
             await shell.GoToAsync(route);
+    }
+
+    public async Task OpenRecap(Shell shell, Period period, CancellationToken cancellationToken = default)
+    {
+        // Reopening the same route would keep its old story. Start at its tab root so Back lands on the chosen period.
+        if (StackOf<InsightsPage>(shell).OfType<RecapPage>().Any())
+            await shell.GoToAsync($"//{nameof(InsightsPage)}");
+
+        if (cancellationToken.IsCancellationRequested)
+            return;
+
+        await insights.Show(period);
+        if (!cancellationToken.IsCancellationRequested)
+            await shell.GoToAsync($"//{nameof(InsightsPage)}/{RecapPage.Route(period)}");
     }
 
     private static IReadOnlyList<Page?> StackOf<TRoot>(Shell shell) =>
@@ -66,7 +85,6 @@ public sealed class AppEntryRouter(IConfirmation confirmation, InsightsViewModel
         AppEntry.Screen.Draft => ($"//{nameof(TodayPage)}/{ExpenseEditorPage.Route(fromOutside: true)}", true),
         AppEntry.Screen.Settings => ($"//{nameof(SettingsPage)}", false),
         AppEntry.Screen.AiInvite => (AiInvitePage.Route, false),
-        AppEntry.Screen.Recap recap => ($"//{nameof(InsightsPage)}/{RecapPage.Route(recap.Period)}", false),
         _ => throw new UnreachableException()
     };
 }

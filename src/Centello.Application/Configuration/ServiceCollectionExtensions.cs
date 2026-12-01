@@ -16,6 +16,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<CategoryDetailService>();
         services.AddScoped<IInsightsService, InsightsService>();
         services.AddScoped<IRecapService, RecapService>();
+        services.AddScoped<ForegroundRecapService>();
         services.AddScoped<RecurringPaymentService>();
         services.AddScoped<RecurringPaymentListService>();
         services.AddScoped<UpcomingRecurringPaymentService>();
