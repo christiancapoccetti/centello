@@ -32,33 +32,14 @@ public abstract class RepositoryBase
         }
     }
 
-    protected async Task<Result> SaveContext(
+    protected Task<Result> SaveContext(
         Action<CentelloDbContext> mutation,
-        CancellationToken cancellationToken = default)
-    {
-        try
+        CancellationToken cancellationToken = default) =>
+        SaveContext((context, _) =>
         {
-            mutation(Context);
-            await Context.SaveChangesAsync(cancellationToken);
-            return Result.Success();
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (DbUpdateException)
-        {
-            return Result.Failure(InfrastructureErrors.PersistenceFailure);
-        }
-        catch (Exception)
-        {
-            return Result.Failure(InfrastructureErrors.Unexpected);
-        }
-        finally
-        {
-            Context.ChangeTracker.Clear();
-        }
-    }
+            mutation(context);
+            return Task.CompletedTask;
+        }, cancellationToken);
 
     protected async Task<Result> SaveContext(
         Func<CentelloDbContext, CancellationToken, Task> mutation,
