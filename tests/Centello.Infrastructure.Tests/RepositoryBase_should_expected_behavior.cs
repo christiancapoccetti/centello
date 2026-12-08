@@ -95,6 +95,21 @@ public sealed class RepositoryBase_should_expected_behavior
     }
 
     [Fact]
+    public async Task Discard_pending_changes_when_a_synchronous_mutation_throws()
+    {
+        using var database = new TestDatabase();
+        var probe = new RepositoryBaseProbe(database.Context);
+
+        var failed = await probe.ThrowFromSave(CreateCategory("Food"));
+        var saved = await probe.Save(CreateCategory("Travel"));
+
+        Assert.Equal("Infrastructure.Unexpected", failed.Error.Code);
+        Assert.True(saved.IsSuccess);
+        var category = await database.Context.Categories.SingleAsync();
+        Assert.Equal("Travel", category.Name);
+    }
+
+    [Fact]
     public async Task Read_a_row_changed_by_another_connection_after_saving_it()
     {
         using var database = new TestFileDatabase();
@@ -125,13 +140,34 @@ public sealed class RepositoryBase_should_expected_behavior
             probe.CancelQuery(cancellation.Token));
     }
 
+    [Fact]
+    public async Task Propagate_cancellation_from_an_ordinary_save()
+    {
+        using var database = new TestDatabase();
+        var probe = new RepositoryBaseProbe(database.Context);
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            probe.Save(CreateCategory("Food"), cancellation.Token));
+
+        Assert.Equal(0, (await probe.CountCategories()).Value);
+    }
+
     private static Category CreateCategory(string name) =>
         new(Guid.NewGuid(), name, "cart", "#123456");
 
     private sealed class RepositoryBaseProbe(CentelloDbContext context) : RepositoryBase(context)
     {
-        public Task<Result> Save(Category category) =>
-            SaveContext(db => db.Categories.Add(category));
+        public Task<Result> Save(Category category, CancellationToken cancellationToken = default) =>
+            SaveContext(db => db.Categories.Add(category), cancellationToken);
+
+        public Task<Result> ThrowFromSave(Category category) =>
+            SaveContext(db =>
+            {
+                db.Categories.Add(category);
+                throw new InvalidOperationException("Technical detail");
+            });
 
         public Task<Result<int>> CountCategories() =>
             UseContext((db, token) => db.Categories.CountAsync(token));
