@@ -68,24 +68,15 @@ public sealed class CategoryDetailService(ICategoryRepository categories, ITagRe
             .ToList();
         var spent = matchingExpenses.Sum(expense => expense.Amount.Cents);
         var budget = selected == TagFilter.All ? PeriodBudget.Of(period, category.MonthlyBudget) : null;
+        var summary = budget is { } total ? BudgetSummary.For(spent, total) : null;
         var buckets = SpendBuckets.Of(period, today, matchingExpenses);
         return new CategoryDetail(category.CategoryId, category.Name, CategoryIcons.Resolve(category.Icon).Key,
             CategoryPalette.Resolve(category.Color).Key, period, HomeNavigation.For(period, today),
-            ItalianFormat.Amount(spent), Summarize(spent, budget), spent > budget,
+            ItalianFormat.Amount(spent), summary, spent > budget,
             buckets.Bars(buckets.Scale()), Chips(selected, tags, categoryExpenses),
             // The page is the category: a row that named it again would say nothing.
             HistoryGroups.Build(period, today, matchingExpenses, [category], tags, acrossCategories: false),
             HistoryGroups.EmptyText(period, category.Name, selected, tags));
-    }
-
-    private static BudgetSummary? Summarize(long spent, long? budget)
-    {
-        if (budget is not { } total)
-            return null;
-
-        return spent > total
-            ? new BudgetSummary("Hai superato il budget di ", ItalianFormat.Money(spent - total), $" su {ItalianFormat.Budget(total)}")
-            : new BudgetSummary("Ne restano ", ItalianFormat.Money(total - spent), $" su {ItalianFormat.Budget(total)}");
     }
 
     // Tags with spending in the period, largest first, between "Tutti" and "Senza tag". The selected tag stays even

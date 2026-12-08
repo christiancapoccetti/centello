@@ -136,12 +136,7 @@ internal sealed record WidgetSpec(Type Provider, Func<WidgetFrame, RemoteViews> 
     public ComponentName Component(Context context) => new(context, Java.Lang.Class.FromType(Provider));
 }
 
-internal sealed record WidgetFrame(Context Context, WidgetArt Art, HomeScreenData Data, WidgetSize Size, WidgetSize LandscapeSize)
-{
-    private const int SidePaddingDp = 16;
-
-    public float ContentWidthDp => Size.WidthDp - 2 * SidePaddingDp;
-}
+internal sealed record WidgetFrame(Context Context, WidgetArt Art, HomeScreenData Data, WidgetSize Size, WidgetSize LandscapeSize);
 
 /// <summary>The size the launcher gives one widget, in dp. Portrait is narrow and tall; landscape is wide and short.</summary>
 internal readonly record struct WidgetSize(int WidthDp, int HeightDp)
