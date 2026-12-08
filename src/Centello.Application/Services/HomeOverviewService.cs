@@ -38,7 +38,17 @@ public sealed record HomeNavigation(Period Previous, Period? Next, Period Toggle
 }
 
 /// <summary>Three runs so the amount can be bold: Lead + Emphasis + Tail.</summary>
-public sealed record BudgetSummary(string Lead, string Emphasis, string Tail);
+public sealed record BudgetSummary(string Lead, string Emphasis, string Tail)
+{
+    internal static BudgetSummary For(long spent, long budget, string remainingSuffix = "")
+    {
+        var tail = $" su {ItalianFormat.Budget(budget)}";
+        if (spent > budget)
+            return new BudgetSummary("Hai superato il budget di ", ItalianFormat.Money(spent - budget), tail);
+
+        return new BudgetSummary("Ne restano ", ItalianFormat.Money(budget - spent), tail + remainingSuffix);
+    }
+}
 
 public enum ComparisonTrend { Lower, Higher, Same }
 
@@ -178,7 +188,7 @@ public sealed class HomeOverviewService(ICategoryRepository categories, IExpense
         var line = Line(reading.Spent, budgetRows);
         var budget = reading.Categories.Count == 0 || reading.Spent == 0
             ? NothingYet(reading.Period)
-            : Summarize(reading.Spent, reading.Budget, "");
+            : Summarize(reading.Spent, reading.Budget);
         var comparison = Compare(reading.Period, reading.Window, reading.Expenses);
         var overBudget = line.Key.FirstOrDefault(item => item.IsOverBudget) is { } over
             ? $"{over.Text} oltre il budget"
@@ -205,18 +215,10 @@ public sealed class HomeOverviewService(ICategoryRepository categories, IExpense
         .Where(expense => expense.OccurredOn >= from && expense.OccurredOn <= to)
         .Sum(expense => expense.Amount.Cents);
 
-    private static BudgetSummary Summarize(long spent, long? budget, string remainingSuffix)
-    {
-        if (budget is not { } total)
-            return new BudgetSummary("Nessun budget impostato", "", "");
-
-        if (spent > total)
-            return new BudgetSummary("Hai superato il budget di ", ItalianFormat.Money(spent - total),
-                $" su {ItalianFormat.Budget(total)}");
-
-        return new BudgetSummary("Ne restano ", ItalianFormat.Money(total - spent),
-            $" su {ItalianFormat.Budget(total)}{remainingSuffix}");
-    }
+    private static BudgetSummary Summarize(long spent, long? budget, string remainingSuffix = "") =>
+        budget is { } total
+            ? BudgetSummary.For(spent, total, remainingSuffix)
+            : new BudgetSummary("Nessun budget impostato", "", "");
 
     // The percentage is rounded first, so a change that rounds to zero reads as "in linea".
     private static PeriodComparison? Compare(Period period, ComparisonWindow window, IReadOnlyList<Expense> expenses)
