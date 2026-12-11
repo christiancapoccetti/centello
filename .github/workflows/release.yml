@@ -1,4 +1,4 @@
-name: Release to closed beta
+name: Release to Google Play
 
 on:
   release:
@@ -25,7 +25,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-beta\.[1-9][0-9]*)?$ ]]; then
+            echo "::error::Use a version tag such as v1.2.0 or v1.2.0-beta.1."
+            exit 1
+          fi
           repo="repos/$GITHUB_REPOSITORY"
           test "$(gh api "$repo/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
           if [[ "$(gh api "$repo/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
@@ -150,12 +153,8 @@ jobs:
           token_format: access_token
           access_token_scopes: https://www.googleapis.com/auth/androidpublisher
 
-      - name: Publish the verified artifact to closed testing
+      - name: Publish the verified artifact to Google Play
         env:
           PLAY_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
           PLAY_CLOSED_TRACK: ${{ vars.PLAY_CLOSED_TRACK }}
-        run: |
-          set -euo pipefail
-          node .github/scripts/play-release.mjs publish "$RUNNER_TEMP/play/release.json" "$RUNNER_TEMP/play/app.aab"
-          code=$(jq -r .versionCode "$RUNNER_TEMP/play/release.json")
-          echo "Published **$GITHUB_REF_NAME** (version code $code, commit \`$GITHUB_SHA\`) to **$PLAY_CLOSED_TRACK**." >> "$GITHUB_STEP_SUMMARY"
+        run: node .github/scripts/play-release.mjs publish "$RUNNER_TEMP/play/release.json" "$RUNNER_TEMP/play/app.aab"
