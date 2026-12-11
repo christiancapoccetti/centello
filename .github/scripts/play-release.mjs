@@ -5,16 +5,35 @@ import { pathToFileURL } from 'node:url';
 
 const normalizeNotes = notes => notes?.replaceAll('\r\n', '\n').trim();
 
+function isBetaTag(tag) {
+  const match = /^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(-beta\.[1-9]\d*)?$/.exec(tag);
+  if (!match || match[0] !== tag)
+    throw new Error('Use a version tag such as v1.2.0 or v1.2.0-beta.1.');
+  return Boolean(match[1]);
+}
+
+function requireReleaseType(form) {
+  if (!isBetaTag(form.tag_name) && form.prerelease)
+    throw new Error('Clear the GitHub prerelease checkbox for a stable release tag.');
+}
+
+export function prepareRelease(form, eventTag, base, run) {
+  if (form.tag_name !== eventTag || form.draft || !form.published_at)
+    throw new Error('The published release no longer matches the event tag.');
+  requireReleaseType(form);
+  return metadata(form.tag_name, form.body, base, run);
+}
+
 export function confirmRelease(release, form, eventSha, tagSha, mainSha) {
   if (tagSha !== eventSha || mainSha !== eventSha)
     throw new Error('The release tag and current main must both point to the verified commit.');
   if (!form.published_at || form.draft || form.tag_name !== 'v' + release.version || normalizeNotes(form.body) !== release.notes)
     throw new Error('The GitHub release must still be published with the original tag and signed artifact notes.');
+  requireReleaseType(form);
 }
 
 export function metadata(tag, changelog, base, run) {
-  if (!/^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-beta\.[1-9]\d*)?$/.test(tag))
-    throw new Error('Use a version tag such as v1.2.0 or v1.2.0-beta.1.');
+  isBetaTag(tag);
   const notes = normalizeNotes(changelog);
   if (!notes || [...notes].length > 500)
     throw new Error('Enter 1 to 500 Unicode characters of Italian release notes.');
@@ -59,8 +78,11 @@ function compareVersions(left, right) {
   return left.pre.length - right.pre.length;
 }
 
-export async function publishBeta(api, track, release, sha256) {
-  validateTrack(track);
+export async function publishRelease(api, release, sha256, verifiedTag, closedTrack) {
+  if (verifiedTag !== 'v' + release.version)
+    throw new Error('The verified release tag must match the signed artifact version.');
+  const beta = isBetaTag(verifiedTag);
+  const track = beta ? validateTrack(closedTrack) : 'production';
   const { id } = await api('POST', '/edits', {});
   const edit = '/edits/' + encodeURIComponent(id);
   try {
@@ -70,6 +92,8 @@ export async function publishBeta(api, track, release, sha256) {
     const next = parseVersion(release.version);
     let alreadyPublished = false;
     for (const item of current.releases ?? []) {
+      if (!beta && item.status !== 'completed')
+        throw new Error('Resolve the existing production rollout or draft in Play Console before publishing.');
       const codes = item.versionCodes ?? [];
       if (codes.some(value => Number(value) > release.versionCode))
         throw new Error('The track already contains a newer version code.');
@@ -99,7 +123,7 @@ export async function publishBeta(api, track, release, sha256) {
     // A commit may succeed at Google even if the runner never receives its response.
     if (alreadyPublished) {
       await api('DELETE', edit);
-      return;
+      return track;
     }
     await api('PUT', path, {
       track,
@@ -108,7 +132,8 @@ export async function publishBeta(api, track, release, sha256) {
         releaseNotes: [{ language: 'it-IT', text: release.notes }],
       }],
     });
-    await api('POST', edit + ':commit');
+    await api('POST', edit + ':commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW');
+    return track;
   } catch (error) {
     await api('DELETE', edit).catch(() => {});
     throw error;
@@ -119,9 +144,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const env = process.env;
   if (process.argv[2] === 'prepare') {
     const form = JSON.parse(readFileSync(process.argv[3], 'utf8'));
-    if (form.tag_name !== env.GITHUB_REF_NAME || form.draft || !form.published_at)
-      throw new Error('The published release no longer matches the event tag.');
-    const release = metadata(form.tag_name, form.body, env.PLAY_VERSION_CODE_BASE, env.GITHUB_RUN_NUMBER);
+    const release = prepareRelease(form, env.GITHUB_REF_NAME, env.PLAY_VERSION_CODE_BASE, env.GITHUB_RUN_NUMBER);
     writeFileSync(process.argv[4], JSON.stringify(release));
     appendFileSync(env.GITHUB_OUTPUT, `version=${release.version}\ncode=${release.versionCode}\n`);
   } else if (process.argv[2] === 'confirm') {
@@ -152,8 +175,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const result = await response.text();
       return result ? JSON.parse(result) : {};
     };
-    await publishBeta(api, env.PLAY_CLOSED_TRACK, release, sha256);
-    console.log(`Published ${release.version} (code ${release.versionCode}) to ${env.PLAY_CLOSED_TRACK}.`);
+    const track = await publishRelease(api, release, sha256, env.GITHUB_REF_NAME, env.PLAY_CLOSED_TRACK);
+    console.log(`Published ${release.version} (code ${release.versionCode}) to ${track}.`);
+    if (env.GITHUB_STEP_SUMMARY)
+      appendFileSync(env.GITHUB_STEP_SUMMARY,
+        `Published **v${release.version}** (version code ${release.versionCode}, commit \`${env.GITHUB_SHA}\`) to **${track}**.\n`);
   } else {
     throw new Error('Expected prepare, confirm or publish.');
   }

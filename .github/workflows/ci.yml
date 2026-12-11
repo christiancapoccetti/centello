@@ -97,5 +97,6 @@ jobs:
       - name: Offer release of the verified main commit
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          printf '[Rilascia app](%s/%s/releases/new?target=%s&prerelease=1) · `%s`\n' \
-            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          release_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/new?target=$GITHUB_SHA"
+          printf '[Rilascia in produzione](%s) · [Rilascia in beta chiusa](%s&prerelease=1) · `%s`\n' \
+            "$release_url" "$release_url" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
