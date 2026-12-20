@@ -2,7 +2,6 @@ using Centello.Domain;
 
 namespace Centello.Application;
 
-/// <summary>Expenses of one day (month periods) or one month (year periods). Total is "27,00 €".</summary>
 public sealed record HistoryGroup(string Label, string Total, IReadOnlyList<HistoryRow> Rows);
 
 /// <summary>Detail is "Pizza · automatica" in a category and "Da Mario · automatica" across categories. It is empty when

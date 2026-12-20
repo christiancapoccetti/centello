@@ -15,9 +15,6 @@ internal static class RowLabels
     public static (string Title, string Category) Title(string note, string categoryName) =>
         note.HasValue() ? (note, categoryName) : (categoryName, "");
 
-    /// <summary>An expense in a list that spans categories: the category is the title, and the detail says what the
-    /// category cannot, in the order day, note (or else tag), "automatica". The day is empty where a group header says
-    /// it already.</summary>
     public static (string Title, string Detail) OfExpense(string day, Expense expense, Category? category, Tag? tag,
         bool includeTagWithNote = false) =>
         (NameOf(category), Detail(day, expense.Note,
