@@ -346,7 +346,7 @@ Slots, stored by key in `Categories.Color`: coral (Corallo), peri (Pervinca), bu
 
 ## Layout
 
-In portrait, pages use a single column with a 24dp side gutter. The home is a fixed 56dp top row (the period switcher: month in bold, year in regular mute, previous and next arrows as 48dp buttons, and a 48dp search target), a scrolling middle, and a bottom dock holding the split pill with 24dp side and 12dp vertical margins, above the four-tab navigation bar (`Oggi`, `Insight`, `Categorie`, `Impostazioni`). The search target opens **Spese** in search mode with the keyboard focused.
+In portrait, pages use a single column with a 24dp side gutter. The home is a top row at least 56dp high (the period switcher: month in bold, year in regular mute, previous and next arrows as 48dp buttons, and a 24dp magnifier in a 48dp target with the same ink as the arrows), a scrolling middle, and a bottom dock holding the split pill with 24dp side and 12dp vertical margins, above the four-tab navigation bar (`Oggi`, `Insight`, `Categorie`, `Impostazioni`). The search target opens **Spese** in search mode with the search field focused and the keyboard open.
 
 In phone landscape, the four root tabs use a left navigation rail. Browsing pages and editors use the available width for panes, and the recap story and launcher entry panel adapt to the shorter viewport.
 
