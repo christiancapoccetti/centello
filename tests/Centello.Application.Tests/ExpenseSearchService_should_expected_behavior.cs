@@ -32,6 +32,22 @@ public sealed class ExpenseSearchService_should_expected_behavior
     }
 
     [Theory]
+    [InlineData("Cinema")]
+    [InlineData("CINEMA")]
+    public async Task Should_show_an_identical_note_and_tag_once(string tagName)
+    {
+        var leisure = Category("Svago");
+        var tag = Tag(leisure, tagName);
+        var expense = Spend(leisure, Today, "Cinema", tag, automatic: true);
+        var snapshot = await Load();
+
+        var group = Assert.Single(snapshot.Find(new ExpenseSearchQuery("cinema", TagId: tag.TagId)));
+
+        Assert.Equal(expense.ExpenseId, Assert.Single(group.Rows).ExpenseId);
+        Assert.Equal("Cinema · automatica", group.Rows[0].Detail);
+    }
+
+    [Theory]
     [InlineData("caffe")]
     [InlineData("caffè .")]
     public async Task Should_not_fold_accents_or_interpret_punctuation(string text)

@@ -16,9 +16,13 @@ internal static class RowLabels
         note.HasValue() ? (note, categoryName) : (categoryName, "");
 
     public static (string Title, string Detail) OfExpense(string day, Expense expense, Category? category, Tag? tag,
-        bool includeTagWithNote = false) =>
-        (NameOf(category), Detail(day, expense.Note,
-            includeTagWithNote || expense.Note.IsEmpty() ? tag?.Name ?? "" : "", AutomaticMark(expense)));
+        bool includeTagWithNote = false)
+    {
+        var tagName = tag?.Name ?? "";
+        var showTag = expense.Note.IsEmpty()
+            || includeTagWithNote && !string.Equals(expense.Note, tagName, StringComparison.OrdinalIgnoreCase);
+        return (NameOf(category), Detail(day, expense.Note, showTag ? tagName : "", AutomaticMark(expense)));
+    }
 
     /// <summary>An expense in the list of its own category, where the page title already names the category: the note
     /// (or else the category name) is the title, the tag and "automatica" the detail.</summary>

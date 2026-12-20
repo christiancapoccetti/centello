@@ -10,7 +10,7 @@
              Shell.NavBarIsVisible="False"
              Shell.TabBarIsVisible="False"
              Style="{StaticResource EdgeToEdgePage}">
-    <Grid x:Name="PageLayout" Style="{StaticResource EdgeToEdgeRoot}" RowDefinitions="Auto,Auto,*" ColumnDefinitions="*,0">
+    <Grid x:Name="PageLayout" Style="{StaticResource EdgeToEdgeRoot}" RowDefinitions="Auto,Auto,*" ColumnDefinitions="43*,57*">
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup>
                 <VisualState x:Name="PhoneLandscape">
@@ -18,7 +18,7 @@
                         <c:PhoneLandscapeTrigger Page="{x:Reference RootPage}" />
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
-                        <Setter Property="ColumnDefinitions" Value="43*,57*" />
+                        <Setter TargetName="Filters" Property="Grid.ColumnSpan" Value="1" />
                         <Setter TargetName="Filters" Property="Grid.RowSpan" Value="2" />
                         <Setter TargetName="ChipScroll" Property="ScrollView.Orientation" Value="Vertical" />
                         <Setter TargetName="CategoryChips" Property="FlexLayout.Wrap" Value="Wrap" />
@@ -26,6 +26,7 @@
                         <Setter TargetName="History" Property="Grid.Row" Value="1" />
                         <Setter TargetName="History" Property="Grid.RowSpan" Value="2" />
                         <Setter TargetName="History" Property="Grid.Column" Value="1" />
+                        <Setter TargetName="History" Property="Grid.ColumnSpan" Value="1" />
                         <Setter TargetName="EmptyHistory" Property="Layout.Padding" Value="16,8,16,24" />
                     </VisualState.Setters>
                 </VisualState>
@@ -47,7 +48,7 @@
                     IsVisible="False" Clicked="OnClearSearchClicked" SemanticProperties.Description="Cancella testo" />
         </Grid>
 
-        <Grid x:Name="Filters" Grid.Row="1" RowDefinitions="Auto,*">
+        <Grid x:Name="Filters" Grid.Row="1" Grid.ColumnSpan="2" RowDefinitions="Auto,*">
             <c:PeriodSwitcher Margin="24,0,8,0" IsVisible="{Binding IsMonthly}" CanToggle="False" Period="{Binding History.Period}" HasNext="{Binding History.Navigation.HasNext}" PreviousTapped="OnPreviousTapped" NextTapped="OnNextTapped" />
 
             <ScrollView x:Name="ChipScroll" Grid.Row="1" Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
@@ -63,7 +64,7 @@
             </ScrollView>
         </Grid>
 
-        <Grid x:Name="History" Grid.Row="2">
+        <Grid x:Name="History" Grid.Row="2" Grid.ColumnSpan="2">
             <c:InlineError Margin="24,8" VerticalOptions="Start" Text="{Binding ErrorMessage}" />
 
             <CollectionView x:Name="HistoryList" ItemsSource="{Binding Groups}" IsGrouped="True" SelectionMode="None" IsVisible="{Binding HasGroups}">
