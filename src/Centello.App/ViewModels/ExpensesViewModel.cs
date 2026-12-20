@@ -138,6 +138,9 @@ public sealed class ExpensesViewModel(IServiceScopeFactory scopeFactory) : Obser
 
     private Task ChangeFilters(SearchSelection selection)
     {
+        if (_snapshot is null)
+            return Task.CompletedTask;
+
         _selection = selection;
         ShowSearchChips();
         return FindSearchResults();
@@ -146,6 +149,7 @@ public sealed class ExpensesViewModel(IServiceScopeFactory scopeFactory) : Obser
     private async Task LoadSearch()
     {
         CancelSearch();
+        _snapshot = null;
         using var request = new CancellationTokenSource();
         _searchLoad = request;
         ErrorMessage = "";
@@ -161,6 +165,10 @@ public sealed class ExpensesViewModel(IServiceScopeFactory scopeFactory) : Obser
 
             if (result.IsFailure)
             {
+                _hasSearchResults = false;
+                ShowGroups([]);
+                Chips = [];
+                OnPropertyChanged(nameof(IsEmpty));
                 ErrorMessage = result.Error.Message;
                 return;
             }
@@ -220,10 +228,14 @@ public sealed class ExpensesViewModel(IServiceScopeFactory scopeFactory) : Obser
         if (selected is not null && !categories.Any(category => category.CategoryId == selected.CategoryId))
             categories = [.. categories, selected];
 
+        var tagLabel = "Tag";
+        if (_selection.Tag is { } tag)
+            tagLabel += selected is null ? $" · {TagLabel(tag)}" : $" · {tag.Name}";
+
         Chips =
         [
             new ExpenseFilterChip(null, "Tutte", "", selected is null),
-            new ExpenseFilterChip(null, _selection.Tag is { } tag ? $"Tag · {tag.Name}" : "Tag", "", _selection.Tag is not null, ExpenseChipKind.Tag),
+            new ExpenseFilterChip(null, tagLabel, "", _selection.Tag is not null, ExpenseChipKind.Tag),
             new ExpenseFilterChip(null, _selection.Period is { } period ? ItalianFormat.PeriodTitle(period) : "Periodo",
                 "", _selection.Period is not null, ExpenseChipKind.Period),
             .. categories.Select(category => new ExpenseFilterChip(category.CategoryId, category.Name, category.ColorKey,

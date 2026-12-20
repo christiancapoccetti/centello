@@ -41,7 +41,7 @@
             <Button Style="{StaticResource IconGlyphButton}" Text="{x:Static app:MaterialSymbols.ArrowBack}" Clicked="OnBackClicked" SemanticProperties.Description="Indietro" />
             <Label Grid.Column="1" Margin="4,0,0,0" Text="Spese" Style="{StaticResource TitleLarge}" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1" IsVisible="{Binding IsMonthly}" />
             <c:PlainEntry x:Name="SearchEntry" Grid.Column="1" Margin="4,0,0,0" MinimumHeightRequest="48" FontSize="18"
-                          Placeholder="Cerca in tutte le spese" SemanticProperties.Description="Cerca in tutte le spese"
+                          Placeholder="Cerca in tutte le spese"
                           ReturnType="Search" IsVisible="{Binding IsSearch}" Loaded="OnSearchLoaded" TextChanged="OnSearchChanged" />
             <Button x:Name="ClearSearchButton" Grid.Column="2" Style="{StaticResource IconGlyphButton}" Text="{x:Static app:MaterialSymbols.Close}"
                     IsVisible="False" Clicked="OnClearSearchClicked" SemanticProperties.Description="Cancella testo" />

@@ -49,6 +49,8 @@ public sealed class ExpensesViewModel_should_expected_behavior
         Assert.Equal(2, viewModel.SearchTags.Count);
         await viewModel.FilterTag(foodTag.TagId);
         Assert.Equal([recent.ExpenseId, lunch.ExpenseId, dinner.ExpenseId], Rows(viewModel));
+        Assert.Contains(viewModel.Chips, chip => chip.Kind == ExpenseChipKind.Tag && chip.IsSelected
+            && chip.Name == "Tag · Extra · Alimentari");
         await viewModel.Filter(food.CategoryId);
         await viewModel.FilterPeriod(November);
         await viewModel.Search("cena");
@@ -147,6 +149,44 @@ public sealed class ExpensesViewModel_should_expected_behavior
 
         await viewModel.FilterPeriod(null);
         Assert.Equal([dinner.ExpenseId], Rows(viewModel));
+    }
+
+    [Fact]
+    public async Task Should_hide_failed_refresh_results_and_retry_with_the_latest_search_and_filters()
+    {
+        var food = Category("Alimentari");
+        var home = Category("Casa");
+        var tag = Tag(food, "Extra");
+        Spend(food, November.Start, "Cena", tag);
+        var removed = Spend(food, November.Start, "Pranzo", tag);
+        Spend(food, November.Start, "Pranzo");
+        Spend(food, Today, "Pranzo", tag);
+        Spend(home, November.Start, "Pranzo", Tag(home, "Extra"));
+        var viewModel = ViewModel();
+        await viewModel.Load();
+        await viewModel.Filter(food.CategoryId);
+        await viewModel.FilterTag(tag.TagId);
+        await viewModel.FilterPeriod(November);
+        await viewModel.Search("cena");
+        Assert.Single(Rows(viewModel));
+
+        await _expenses.Delete(removed.ExpenseId);
+        _expenses.Failure = new Error("Test.Read", "Errore");
+        await viewModel.Load();
+        await viewModel.Search("pranzo");
+
+        Assert.Empty(Rows(viewModel));
+        Assert.Empty(viewModel.Chips);
+        Assert.False(viewModel.HasGroups);
+        Assert.False(viewModel.IsEmpty);
+        Assert.Equal("Errore", viewModel.ErrorMessage);
+
+        _expenses.Failure = null;
+        var added = Spend(food, November.Start, "Pranzo nuovo", tag);
+        await viewModel.Load();
+
+        Assert.Equal([added.ExpenseId], Rows(viewModel));
+        Assert.Equal("", viewModel.ErrorMessage);
     }
 
     [Fact]
