@@ -10,7 +10,7 @@
              Shell.NavBarIsVisible="False"
              Shell.TabBarIsVisible="False"
              Style="{StaticResource EdgeToEdgePage}">
-    <Grid x:Name="PageLayout" Style="{StaticResource EdgeToEdgeRoot}" RowDefinitions="Auto,Auto,*" ColumnDefinitions="*,0">
+    <Grid x:Name="PageLayout" Style="{StaticResource EdgeToEdgeRoot}" RowDefinitions="Auto,Auto,*" ColumnDefinitions="43*,57*">
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup>
                 <VisualState x:Name="PhoneLandscape">
@@ -18,7 +18,7 @@
                         <c:PhoneLandscapeTrigger Page="{x:Reference RootPage}" />
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
-                        <Setter Property="ColumnDefinitions" Value="43*,57*" />
+                        <Setter TargetName="Filters" Property="Grid.ColumnSpan" Value="1" />
                         <Setter TargetName="Filters" Property="Grid.RowSpan" Value="2" />
                         <Setter TargetName="ChipScroll" Property="ScrollView.Orientation" Value="Vertical" />
                         <Setter TargetName="CategoryChips" Property="FlexLayout.Wrap" Value="Wrap" />
@@ -26,6 +26,7 @@
                         <Setter TargetName="History" Property="Grid.Row" Value="1" />
                         <Setter TargetName="History" Property="Grid.RowSpan" Value="2" />
                         <Setter TargetName="History" Property="Grid.Column" Value="1" />
+                        <Setter TargetName="History" Property="Grid.ColumnSpan" Value="1" />
                         <Setter TargetName="EmptyHistory" Property="Layout.Padding" Value="16,8,16,24" />
                     </VisualState.Setters>
                 </VisualState>
@@ -37,20 +38,25 @@
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
-        <Grid Grid.ColumnSpan="2" MinimumHeightRequest="56" Padding="4,0" ColumnDefinitions="48,*" ColumnSpacing="4">
+        <Grid Grid.ColumnSpan="2" MinimumHeightRequest="56" Padding="4,0" ColumnDefinitions="48,*,Auto" ColumnSpacing="4">
             <Button Style="{StaticResource IconGlyphButton}" Text="{x:Static app:MaterialSymbols.ArrowBack}" Clicked="OnBackClicked" SemanticProperties.Description="Indietro" />
-            <Label Grid.Column="1" Margin="4,0,0,0" Text="Spese" Style="{StaticResource TitleLarge}" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1" />
+            <Label Grid.Column="1" Margin="4,0,0,0" Text="Spese" Style="{StaticResource TitleLarge}" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1" IsVisible="{Binding IsMonthly}" />
+            <c:PlainEntry x:Name="SearchEntry" Grid.Column="1" Margin="4,0,0,0" MinimumHeightRequest="48" FontSize="18"
+                          Placeholder="Cerca in tutte le spese"
+                          ReturnType="Search" IsVisible="{Binding IsSearch}" Loaded="OnSearchLoaded" TextChanged="OnSearchChanged" />
+            <Button x:Name="ClearSearchButton" Grid.Column="2" Style="{StaticResource IconGlyphButton}" Text="{x:Static app:MaterialSymbols.Close}"
+                    IsVisible="False" Clicked="OnClearSearchClicked" SemanticProperties.Description="Cancella testo" />
         </Grid>
 
-        <Grid x:Name="Filters" Grid.Row="1" RowDefinitions="Auto,*">
-            <c:PeriodSwitcher Margin="24,0,8,0" CanToggle="False" Period="{Binding History.Period}" HasNext="{Binding History.Navigation.HasNext}" PreviousTapped="OnPreviousTapped" NextTapped="OnNextTapped" />
+        <Grid x:Name="Filters" Grid.Row="1" Grid.ColumnSpan="2" RowDefinitions="Auto,*">
+            <c:PeriodSwitcher Margin="24,0,8,0" IsVisible="{Binding IsMonthly}" CanToggle="False" Period="{Binding History.Period}" HasNext="{Binding History.Navigation.HasNext}" PreviousTapped="OnPreviousTapped" NextTapped="OnNextTapped" />
 
             <ScrollView x:Name="ChipScroll" Grid.Row="1" Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
                 <FlexLayout x:Name="CategoryChips" Padding="24,0,16,0" IsClippedToBounds="True" AlignItems="Start" BindableLayout.ItemsSource="{Binding Chips}">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate>
                             <ContentView Padding="0,0,8,0">
-                                <c:Chip Text="{Binding Name}" ColorKey="{Binding ColorKey}" IsSelected="{Binding IsSelected}" HasCheck="False" Tapped="OnChipTapped" />
+                                <c:Chip Text="{Binding Name}" ColorKey="{Binding ColorKey}" IsSelected="{Binding IsSelected}" TrailingGlyph="{Binding TrailingGlyph}" HasCheck="False" Tapped="OnChipTapped" />
                             </ContentView>
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
@@ -58,7 +64,7 @@
             </ScrollView>
         </Grid>
 
-        <Grid x:Name="History" Grid.Row="2">
+        <Grid x:Name="History" Grid.Row="2" Grid.ColumnSpan="2">
             <c:InlineError Margin="24,8" VerticalOptions="Start" Text="{Binding ErrorMessage}" />
 
             <CollectionView x:Name="HistoryList" ItemsSource="{Binding Groups}" IsGrouped="True" SelectionMode="None" IsVisible="{Binding HasGroups}">
@@ -80,9 +86,10 @@
             <ScrollView IsVisible="{Binding IsEmpty}">
                 <VerticalStackLayout x:Name="EmptyHistory" Padding="32,56,32,24">
                     <Label Style="{StaticResource IconGlyph}" FontSize="40" Text="{x:Static app:MaterialSymbols.SearchOff}" TextColor="{t:Theme Mute}" />
-                    <Label Text="{Binding History.EmptyText}" Style="{StaticResource SectionTitle}" Margin="0,8,0,0" HorizontalTextAlignment="Center" />
+                    <Label Text="{Binding EmptyText}" Style="{StaticResource SectionTitle}" Margin="0,8,0,0" HorizontalTextAlignment="Center" />
                     <Label Text="Prova un altro mese o togli il filtro." Style="{StaticResource Lead}" Margin="0,4,0,0" HorizontalTextAlignment="Center" IsVisible="{Binding HasFilter}" />
                     <Button Text="Mostra tutte" Style="{StaticResource OutlinedButton}" Margin="0,20,0,0" HorizontalOptions="Center" IsVisible="{Binding HasFilter}" Clicked="OnShowAllClicked" />
+                    <Button Text="Azzera ricerca e filtri" LineBreakMode="WordWrap" Style="{StaticResource OutlinedButton}" Margin="0,20,0,0" HorizontalOptions="Center" IsVisible="{Binding IsSearch}" Clicked="OnBackClicked" />
                 </VerticalStackLayout>
             </ScrollView>
         </Grid>

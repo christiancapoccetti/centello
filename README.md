@@ -4,8 +4,8 @@ Centello is a simple Android expense tracker built with .NET MAUI, designed and 
 
 ## Features
 
-- **Oggi** shows total spending, the overall budget balance, and a category breakdown. The monthly view has no daily expense chart; the yearly view shows monthly bars. **Vedi ultime spese** opens expense history. The add button supports manual entry, voice, photos, and PDFs.
-- Add, edit and delete expenses with an amount, date, category, optional tag and optional note. The `Spese` screen lists the expense history by month.
+- **Oggi** shows total spending, the overall budget balance and a category breakdown. The yearly view shows monthly bars. **Vedi ultime spese** opens monthly history. The magnifier searches all months offline. The add button supports manual entry, voice, photos and PDFs.
+- Add, edit and delete expenses with an amount, date, category, optional tag and optional note. In **Spese**, search matches partial text in notes, category names and tags regardless of case. Filter by category, tag and month or year even with no search text. Clearing the text keeps the filters. When there are no matches, **Azzera ricerca e filtri** takes you back to the original period on **Oggi**.
 - Create, edit, archive and restore categories with optional monthly budgets, and tags within a category. Archived categories are unavailable for new expenses, while existing expenses keep their category. On first run, you can pick suggested categories on `Oggi` or open `+ Aggiungi spesa` and create a category from the editor.
 - Each category has a pastel colour and an icon from a 32-icon catalog. The editor suggests the least-used of the six palette colours and the user may pick another.
 - **Per categoria** on **Oggi** lists active categories with a budget first, even when they have no spending. Each budgeted row shows spending, the limit, the amount left or exceeded, and a progress bar. Active categories without a budget appear when they have spending. Tap a row and select a tag to see its total, chart, and expenses for the month or year. Select **Tutti** to see the category budget.

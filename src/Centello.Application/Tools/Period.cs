@@ -19,7 +19,7 @@ public sealed record Period
     public PeriodKind Kind { get; }
     public DateOnly Start { get; }
     public DateOnly End => Kind == PeriodKind.Month
-        ? Start.AddMonths(1).AddDays(-1)
+        ? new DateOnly(Start.Year, Start.Month, DateTime.DaysInMonth(Start.Year, Start.Month))
         : new DateOnly(Start.Year, 12, 31);
 
     public static Period Month(int year, int month) => new(PeriodKind.Month, new DateOnly(year, month, 1));

@@ -4,11 +4,12 @@ using Centello.Application;
 
 namespace Centello.App.Pages;
 
-/// <summary>The expense history: one month at a time, grouped by day, with a filter by category.</summary>
 public partial class ExpensesPage : ContentPage, IQueryAttributable
 {
     private readonly ExpensesViewModel _viewModel;
     private bool _isInitialized;
+    private bool _isOnScreen;
+    private bool _didFocusSearch;
 
     public ExpensesPage(ExpensesViewModel viewModel)
     {
@@ -18,13 +19,11 @@ public partial class ExpensesPage : ContentPage, IQueryAttributable
         BrowseLayout.FindTrigger(PageLayout).IsActiveChanged += (_, _) => ShowSelectedChip();
     }
 
-    /// <summary>The route that opens the history on a month, listing one category or all of them.</summary>
-    public static string Route(Period month, Guid? categoryId = null) =>
+    public static string Route(Period month, Guid? categoryId = null, bool search = false) =>
         $"{nameof(ExpensesPage)}?year={month.Start.Year}&month={month.Start.Month}"
-        + (categoryId.HasValue ? $"&categoryId={categoryId}" : "");
+        + (categoryId.HasValue ? $"&categoryId={categoryId}" : "")
+        + (search ? "&search=true" : "");
 
-    // Shell applies the query again when the page comes back to the front. Only the first one opens the page: later
-    // the month and the filter are the ones the person moved to.
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
         if (_isInitialized)
@@ -39,18 +38,62 @@ public partial class ExpensesPage : ContentPage, IQueryAttributable
             && Guid.TryParse(categoryValue?.ToString(), out var id)
                 ? id
                 : null;
-        _viewModel.Initialize(month, categoryId);
+        var search = query.TryGetValue("search", out var searchValue) && bool.TryParse(searchValue?.ToString(), out var enabled) && enabled;
+        _viewModel.Initialize(month, categoryId, search);
     }
 
-    // The page appears again when an expense closes: the list is read again, on the month and the filter it was left on.
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        _isOnScreen = true;
+        FocusSearchOnce();
         await _viewModel.Load();
-        ShowSelectedChip();
+        if (_isOnScreen && _viewModel.IsMonthly)
+            ShowSelectedChip();
     }
 
-    private async void OnBackClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync("..");
+    protected override void OnDisappearing()
+    {
+        _isOnScreen = false;
+        _viewModel.CancelSearch();
+        base.OnDisappearing();
+    }
+
+    private void OnSearchLoaded(object? sender, EventArgs e) => FocusSearchOnce();
+
+    private void FocusSearchOnce()
+    {
+        if (!_viewModel.IsSearch || !_isOnScreen || _didFocusSearch || !SearchEntry.IsLoaded)
+            return;
+
+        Dispatcher.Dispatch(async () =>
+        {
+            if (!_isOnScreen || _didFocusSearch)
+                return;
+
+            _didFocusSearch = SearchEntry.Focus();
+            if (_didFocusSearch)
+                await SearchEntry.ShowSoftInputAsync(CancellationToken.None);
+        });
+    }
+
+    private async void OnSearchChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (!_viewModel.IsSearch)
+            return;
+
+        var text = e.NewTextValue ?? "";
+        ClearSearchButton.IsVisible = text.Length > 0;
+        await _viewModel.Search(text);
+    }
+
+    private void OnClearSearchClicked(object? sender, EventArgs e) => SearchEntry.Text = "";
+
+    private async void OnBackClicked(object? sender, EventArgs e)
+    {
+        await HideSearchKeyboard();
+        await Shell.Current.GoToAsync("..");
+    }
 
     private async void OnPreviousTapped(object? sender, EventArgs e) => await _viewModel.ShowPrevious();
 
@@ -58,23 +101,90 @@ public partial class ExpensesPage : ContentPage, IQueryAttributable
 
     private async void OnChipTapped(object? sender, EventArgs e)
     {
-        if (sender is not BindableObject { BindingContext: CategoryFilterChip { IsSelected: false } chip })
+        if (sender is not BindableObject { BindingContext: ExpenseFilterChip chip })
             return;
 
-        await _viewModel.Filter(chip.CategoryId);
-        ShowSelectedChip();
+        switch (chip.Kind)
+        {
+            case ExpenseChipKind.Tag:
+                await ChooseTag();
+                break;
+            case ExpenseChipKind.Period:
+                await ChoosePeriod();
+                break;
+            case ExpenseChipKind.Category when !chip.IsSelected:
+                await _viewModel.Filter(chip.CategoryId);
+                ShowSelectedChip();
+                break;
+        }
+    }
+
+    private async Task ChooseTag()
+    {
+        const string cancel = "Annulla";
+        await HideSearchKeyboard();
+        var choices = new Dictionary<string, Guid?> { ["Tutti i tag"] = null };
+        foreach (var tag in _viewModel.SearchTags)
+        {
+            var name = _viewModel.TagLabel(tag);
+            var label = name;
+            for (var index = 2; label == cancel || choices.ContainsKey(label); index++)
+                label = $"{name} ({index})";
+            choices.Add(label, tag.TagId);
+        }
+
+        var chosen = await DisplayActionSheetAsync("Tag", cancel, null, choices.Keys.ToArray());
+        if (chosen is not null && choices.TryGetValue(chosen, out var tagId))
+            await _viewModel.FilterTag(tagId);
+    }
+
+    private async Task ChoosePeriod()
+    {
+        const string cancel = "Annulla";
+        const string all = "Tutti i periodi";
+        await HideSearchKeyboard();
+        var periods = _viewModel.SearchPeriods;
+        var years = periods.Where(period => period.Kind == PeriodKind.Year)
+            .ToDictionary(period => period.Start.Year.ToString());
+        var chosenYear = await DisplayActionSheetAsync("Periodo", cancel, null, [all, .. years.Keys]);
+        if (chosenYear == all)
+        {
+            await _viewModel.FilterPeriod(null);
+            return;
+        }
+
+        if (chosenYear is null || !years.TryGetValue(chosenYear, out var year))
+            return;
+
+        var choices = new Dictionary<string, Period> { [$"Tutto il {chosenYear}"] = year };
+        foreach (var month in periods.Where(period => period.Start.Year == year.Start.Year && period.Kind == PeriodKind.Month))
+            choices.Add(ItalianFormat.MonthTitle(month.Start.Month), month);
+        var chosen = await DisplayActionSheetAsync($"Periodo · {chosenYear}", cancel, null, choices.Keys.ToArray());
+        if (chosen is not null && choices.TryGetValue(chosen, out var selected))
+            await _viewModel.FilterPeriod(selected);
     }
 
     private async void OnShowAllClicked(object? sender, EventArgs e) => await _viewModel.Filter(null);
 
-    private async void OnExpenseOpened(object? sender, Guid expenseId) =>
+    private async void OnExpenseOpened(object? sender, Guid expenseId)
+    {
+        await HideSearchKeyboard();
         await Shell.Current.GoToAsync(ExpenseEditorPage.Route(expenseId));
+    }
 
-    // The selected chip can be beyond the edge of the row: a filter that comes from another page, or a chip tapped
-    // while half in view. The chips are drawn again on every load, so the scroll waits for their layout.
+    private async Task HideSearchKeyboard()
+    {
+        if (!_viewModel.IsSearch || !SearchEntry.IsFocused)
+            return;
+
+        await SearchEntry.HideSoftInputAsync(CancellationToken.None);
+        SearchEntry.Unfocus();
+    }
+
     private void ShowSelectedChip() => Dispatcher.Dispatch(async () =>
     {
-        var selected = ChipScroll.GetVisualTreeDescendants().OfType<Chip>().FirstOrDefault(chip => chip.IsSelected);
+        var selected = ChipScroll.GetVisualTreeDescendants().OfType<Chip>()
+            .FirstOrDefault(chip => chip.BindingContext is ExpenseFilterChip { IsSelected: true, Kind: ExpenseChipKind.Category });
         if (selected is not null)
             await ChipScroll.ScrollToAsync(selected, ScrollToPosition.Center, true);
     });

@@ -13,6 +13,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ExpenseService>();
         services.AddScoped<HomeOverviewService>();
         services.AddScoped<ExpenseHistoryService>();
+        services.AddScoped<ExpenseSearchService>();
         services.AddScoped<CategoryDetailService>();
         services.AddScoped<IInsightsService, InsightsService>();
         services.AddScoped<IRecapService, RecapService>();

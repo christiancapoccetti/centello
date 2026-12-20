@@ -2,7 +2,6 @@ using Centello.Domain;
 
 namespace Centello.Application;
 
-/// <summary>Expenses of one day (month periods) or one month (year periods). Total is "27,00 €".</summary>
 public sealed record HistoryGroup(string Label, string Total, IReadOnlyList<HistoryRow> Rows);
 
 /// <summary>Detail is "Pizza · automatica" in a category and "Da Mario · automatica" across categories. It is empty when
@@ -54,10 +53,11 @@ internal static class HistoryGroups
         _ => ""
     };
 
-    private static HistoryRow ToRow(Expense expense, Category? category, Tag? tag, string day, bool acrossCategories)
+    public static HistoryRow ToRow(Expense expense, Category? category, Tag? tag, string day, bool acrossCategories,
+        bool includeTagWithNote = false)
     {
         var (title, detail) = acrossCategories
-            ? RowLabels.OfExpense(day, expense, category, tag)
+            ? RowLabels.OfExpense(day, expense, category, tag, includeTagWithNote)
             : RowLabels.InCategory(expense, category, tag);
         return new HistoryRow(expense.ExpenseId, title, detail, ItalianFormat.Money(expense.Amount.Cents),
             CategoryIcons.Resolve(category?.Icon).Key, CategoryPalette.Resolve(category?.Color).Key);
