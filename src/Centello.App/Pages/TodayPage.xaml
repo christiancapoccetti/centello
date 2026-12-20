@@ -41,7 +41,14 @@
         </VisualStateManager.VisualStateGroups>
 
 
-        <c:PeriodSwitcher x:Name="PeriodHeader" Grid.ColumnSpan="2" Margin="24,0,8,0" MinimumHeightRequest="56" VerticalOptions="Center" IsPageTitle="True" Period="{Binding Overview.Period}" HasNext="{Binding Overview.Navigation.HasNext}" PreviousTapped="OnPreviousTapped" NextTapped="OnNextTapped" ToggleTapped="OnPeriodToggled" />
+        <Grid x:Name="PeriodHeader" Grid.ColumnSpan="2" Margin="24,0,8,0" ColumnDefinitions="*,48" ColumnSpacing="16" MinimumHeightRequest="56">
+            <c:PeriodSwitcher VerticalOptions="Center" IsPageTitle="True" Period="{Binding Overview.Period}" HasNext="{Binding Overview.Navigation.HasNext}" PreviousTapped="OnPreviousTapped" NextTapped="OnNextTapped" ToggleTapped="OnPeriodToggled" />
+            <Path Grid.Column="1" Data="M 16.5,10.25 A 6.25,6.25 0 1 1 4,10.25 A 6.25,6.25 0 1 1 16.5,10.25 M 15,15 L 20,20"
+                  Stroke="{t:Theme Ink}" StrokeThickness="2" StrokeLineCap="Round" WidthRequest="24" HeightRequest="24"
+                  HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
+            <Button Grid.Column="1" Style="{StaticResource IconGlyphButton}" VerticalOptions="Center"
+                    SemanticProperties.Description="Cerca in tutte le spese" Clicked="OnSearchExpensesClicked" />
+        </Grid>
 
         <ScrollView x:Name="TodayOverview" Grid.Row="1">
             <VerticalStackLayout x:Name="OverviewBody" Padding="24,0,24,24">

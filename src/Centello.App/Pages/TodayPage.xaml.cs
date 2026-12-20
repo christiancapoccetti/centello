@@ -153,6 +153,12 @@ public partial class TodayPage : ContentPage
             await Shell.Current.GoToAsync(ExpensesPage.Route(month));
     }
 
+    private async void OnSearchExpensesClicked(object? sender, EventArgs e)
+    {
+        if (_viewModel.HistoryMonth is { } month)
+            await Shell.Current.GoToAsync(ExpensesPage.Route(month, search: true));
+    }
+
     private async void OnAddExpenseClicked(object? sender, EventArgs e) =>
         await Shell.Current.GoToAsync(ExpenseEditorPage.Route());
 
