@@ -18,8 +18,10 @@ internal static class RowLabels
     /// <summary>An expense in a list that spans categories: the category is the title, and the detail says what the
     /// category cannot, in the order day, note (or else tag), "automatica". The day is empty where a group header says
     /// it already.</summary>
-    public static (string Title, string Detail) OfExpense(string day, Expense expense, Category? category, Tag? tag) =>
-        (NameOf(category), Detail(day, expense.Note.HasValue() ? expense.Note : tag?.Name ?? "", AutomaticMark(expense)));
+    public static (string Title, string Detail) OfExpense(string day, Expense expense, Category? category, Tag? tag,
+        bool includeTagWithNote = false) =>
+        (NameOf(category), Detail(day, expense.Note,
+            includeTagWithNote || expense.Note.IsEmpty() ? tag?.Name ?? "" : "", AutomaticMark(expense)));
 
     /// <summary>An expense in the list of its own category, where the page title already names the category: the note
     /// (or else the category name) is the title, the tag and "automatica" the detail.</summary>
